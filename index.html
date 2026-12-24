@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Produksi Data 2026 — Aplikasi GitHub</title>
+  <!-- SheetJS for importing/exporting Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable for PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    .brand small {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn-label {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn-label:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .sheet-bar {
+      background: #e2e8f0;
+      padding: 8px 20px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-tab {
+      border: 1px solid var(--border);
+      border-bottom: none;
+      background: #f1f5f9;
+      padding: 8px 14px;
+      border-radius: 8px 8px 0 0;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sheet-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .sheet-actions {
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-actions .left, .sheet-actions .right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="text"].search-box {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 200px;
+    }
+    .container {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 68vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      min-width: 110px;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      text-align: left;
+      font-weight: 600;
+    }
+    th.row-num, td.row-num {
+      min-width: 48px;
+      width: 48px;
+      text-align: center;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    td[contenteditable="true"]:focus {
+      outline: 2px solid var(--primary);
+      background: #eff6ff;
+    }
+    td.revised {
+      background: #fefce8;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 56vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-item {
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid var(--warn);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      background: #fffbeb;
+    }
+    .log-meta {
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-bottom: 3px;
+    }
+    .status-bar {
+      padding: 8px 20px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 18px;
+      width: min(460px, 92vw);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin: 0 0 12px; font-size: 1rem; }
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .form-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+    .form-grid input {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Produksi Data 2026</h1>
+      <small>Aplikasi Multi-Sheet (Input, Edit, Revisi &amp; Export PDF) — Siap GitHub Pages</small>
+    </div>
+    <div class="toolbar">
+      <label class="btn-label">
+        Import .xlsx
+        <input type="file" id="importXlsx" accept=".xlsx,.xls,.csv" hidden />
+      </label>
+      <button onclick="exportXlsx()">Export .xlsx</button>
+      <button class="accent" onclick="exportCurrentSheetPdf()">Download PDF (Sheet Aktif)</button>
+      <button class="primary" onclick="exportAllSheetsPdf()">Download PDF (Semua Sheet)</button>
+      <button class="danger" onclick="resetToOriginal()">Reset Awal</button>
+    </div>
+  </header>
+
+  <div class="sheet-bar" id="sheetBar"></div>
+
+  <div class="sheet-actions">
+    <div class="left">
+      <button class="primary" onclick="openInputModal()">+ Input Data Baru</button>
+      <button onclick="addRow()">+ Tambah Baris</button>
+      <button onclick="addColumn()">+ Tambah Kolom</button>
+      <button onclick="renameCurrentSheet()">Rename Sheet</button>
+      <button onclick="addNewSheet()">+ Sheet Baru</button>
+      <button class="danger" onclick="deleteCurrentSheet()">Hapus Sheet</button>
+    </div>
+    <div class="right">
+      <input type="text" id="searchInput" class="search-box" placeholder="Cari data di sheet aktif..." oninput="renderTable()" />
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="table-card">
+      <div class="table-wrap">
+        <table id="dataTable"></table>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <h2>Riwayat Revisi (Sheet Aktif)</h2>
+      <ul class="log-list" id="revisionList"></ul>
+    </aside>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <!-- Modal Input Data Baru -->
+  <div class="modal-backdrop" id="inputModal">
+    <div class="modal">
+      <h3>Input Data Baru</h3>
+      <form id="inputForm" class="form-grid"></form>
+      <div class="modal-footer">
+        <button type="button" onclick="closeInputModal()">Batal</button>
+        <button type="submit" form="inputForm" class="primary">Simpan Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "produksi_data_2026_state_v1";
+    const ORIGINAL_DATA = {"Calculation RM-1": [["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,1))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,1),\"Item Name SKU\",\"Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,2))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,2),\"Item Name SKU\",\"Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,3))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,3),\"Item Name SKU\",\"Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,4))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,4),\"Item Name SKU\",\"Glow Stick\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,5))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,5),\"Item Name SKU\",\"Cola Bottle\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,6))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,6),\"Item Name SKU\",\"Cola Bottle\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,7))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,7),\"Item Name SKU\",\"Pizza\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,8))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,8),\"Item Name SKU\",\"Pizza\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,9))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,9),\"Item Name SKU\",\"Ring Lets\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,10))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,10),\"Item Name SKU\",\"Raspberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,11))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,11),\"Item Name SKU\",\"Glow Stick\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,12))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,12),\"Item Name SKU\",\"Heart\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,13))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,13),\"Item Name SKU\",\"Ring\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,14))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,14),\"Item Name SKU\",\"Bears\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,15))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,15),\"Item Name SKU\",\"Apple Ring\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,16))"], ["", "", "", "=GETPIVOTDATA(\"Average of Achievement Coating %\",$A$3)", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,16),\"Item Name SKU\",\"Worm\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,17))"], ["", "", "=A37", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Apple Ring\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,17),\"Item Name SKU\",\"Pizza\")"], ["", "", "=A38", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Bears\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,18))"], ["", "", "=A39", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Cherry\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,18),\"Item Name SKU\",\"Cherry\")"], ["", "", "=A40", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Cola Bottle\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,19))"], ["", "", "=A41", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Glow Stick\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,19),\"Item Name SKU\",\"Pizza\")"], ["", "", "=A42", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Heart\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,20))"], ["", "", "=A43", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Pizza\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,20),\"Item Name SKU\",\"Pizza\")"], ["", "", "=A44", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Raspberry\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,21))"], ["", "", "=A45", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Ring\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,21),\"Item Name SKU\",\"Ring Lets\")"], ["", "", "=A46", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Ring Lets\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,22))"], ["", "", "=A47", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Sour Strawberry\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,22),\"Item Name SKU\",\"Raspberry\")"], ["", "", "=A48", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Strawberry\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,23))"], ["", "", "=A49", "=GETPIVOTDATA(\"Item Name SKU\",$A$36,\"Item Name SKU\",\"Worm\")", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,23),\"Item Name SKU\",\"Glow Stick\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,24))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,24),\"Item Name SKU\",\"Heart\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,25))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,25),\"Item Name SKU\",\"Sour Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,26))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,26),\"Item Name SKU\",\"Sour Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,27))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,27),\"Item Name SKU\",\"Strawberry\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,28))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,28),\"Item Name SKU\",\"Glow Stick\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,29))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,29),\"Item Name SKU\",\"Cola Bottle\")"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,30))"], ["", "", "", "", "", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$3,\"Tanggal\",DATE(2026,1,30),\"Item Name SKU\",\"Cola Bottle\")"], ["=A67", "=B67", "=C67", "=D67", "=E67", "=F67", "=G67", "=H67", "=I67", "=J67"], ["=GETPIVOTDATA(\"Count of Item Name SKU\",$A$70)", "=GETPIVOTDATA(\"Sum of Target (kg)\",$A$70)", "=GETPIVOTDATA(\"Sum of Aktual kitchen (kg)\",$A$70)", "=D71", "=E71", "=F71", "=G71", "=H71", "=I71", "=J71"], ["", "Target", "Kitchen (Pemasakan)", "WDS (Deposite)", "Coating"]], "DashBoard RM-1": [], "Calculate OEE": [["", "", "=A3", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Apple Ring\")", "", "", "=E3", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Apple Ring\")", "", "", "=I3", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Apple Ring\")", "", "", "=M3", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Apple Ring\")"], ["", "", "=A4", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Bears\")", "", "", "=E4", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Bears\")", "", "", "=I4", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Bears\")", "", "", "=M4", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Bears\")"], ["", "", "=A5", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Cherry\")", "", "", "=E5", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Cherry\")", "", "", "=I5", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Cherry\")", "", "", "=M5", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Cherry\")"], ["", "", "=A6", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Cola Bottle\")", "", "", "=E6", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Cola Bottle\")", "", "", "=I6", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Cola Bottle\")", "", "", "=M6", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Cola Bottle\")"], ["", "", "=A7", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Glow Stick\")", "", "", "=E7", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Glow Stick\")", "", "", "=I7", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Glow Stick\")", "", "", "=M7", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Glow Stick\")"], ["", "", "=A8", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Heart\")", "", "", "=E8", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Heart\")", "", "", "=I8", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Heart\")", "", "", "=M8", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Heart\")"], ["", "", "=A9", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Pizza\")", "", "", "=E9", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Pizza\")", "", "", "=I9", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Pizza\")", "", "", "=M9", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Pizza\")"], ["", "", "=A10", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Raspberry\")", "", "", "=E10", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Raspberry\")", "", "", "=I10", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Raspberry\")", "", "", "=M10", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Raspberry\")"], ["", "", "=A11", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Ring\")", "", "", "=E11", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Ring\")", "", "", "=I11", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Ring\")", "", "", "=M11", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Ring\")"], ["", "", "=A12", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Ring Lets\")", "", "", "=E12", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Ring Lets\")", "", "", "=I12", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Ring Lets\")", "", "", "=M12", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Ring Lets\")"], ["", "", "=A13", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Sour Strawberry\")", "", "", "=E13", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Sour Strawberry\")", "", "", "=I13", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Sour Strawberry\")", "", "", "=M13", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Sour Strawberry\")"], ["", "", "=A14", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Strawberry\")", "", "", "=E14", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Strawberry\")", "", "", "=I14", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Strawberry\")", "", "", "=M14", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Strawberry\")"], ["", "", "=A15", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2,\"Item Name SKU\",\"Worm\")", "", "", "=E15", "=GETPIVOTDATA(\"Performance (%)\",$E$2,\"Item Name SKU\",\"Worm\")", "", "", "=I15", "=GETPIVOTDATA(\"Quality (%)\",$I$2,\"Item Name SKU\",\"Worm\")", "", "", "=M15", "=GETPIVOTDATA(\"OEE %\",$M$2,\"Item Name SKU\",\"Worm\")"], ["", "=GETPIVOTDATA(\"Avaibility (%)\",$A$2)", "", "", "", "=GETPIVOTDATA(\"Performance (%)\",$E$2)", "", "", "", "=GETPIVOTDATA(\"Quality (%)\",$I$2)", "", "", "", "=GETPIVOTDATA(\"OEE %\",$M$2)"]], "Dashboard OEE": [], "Input Data": [["No", "Tanggal", "Item Name SKU", "Formulation", "Target (kg)", "Planning Time", "Water", "Gelatine Solution", "Glucose-43", "Column-62", "Recycle", "Starch", "Sugar2", "Aktual kitchen (kg)", "Waste Kitchen (kg)", "Waste (kg)", "Waste Kitchen %", "Weight per Tray", "Speed WDS", "Qounter Tray", "Actual WDS (kg)", "Waste WDS (kg)", "Achievement Deposite (%)", "Running Time (minute)", "Machine", "Utility", "Electrical", "Material", "Production", "Product Exchnage", "Total Downtime (min)", "Coating", "Reject Coating", "Total Coating", "Achievement Coating %", "Operating Time (min)", "Avaibility (%)", "Performance (%)", "Quality (%)", "OEE %"], [1.0, "2026-01-01 00:00:00", "Strawberry", "Gelatine Starch", 6000.0, "=E2/R2/S2", 450.0, 2100.0, 2475.0, "", "", "", 2475.0, "='Input Data'!$G2+'Input Data'!$H2+'Input Data'!$I2+'Input Data'!$J2+'Input Data'!$K2+'Input Data'!$L2+'Input Data'!$M2", 100.0, 100.0, "=IFERROR(P2/(N2+O2),0)", 0.8, 20.0, 7500.0, 6100.0, "", "=IFERROR((E2/(N2-O2)),0)", 400.0, 75.0, "", "", "", "", 45.0, "=SUM('Input Data'!$Y2:$AD2)", 5890.0, 15.0, "=AF2+AG2", "=AF2/N2", "=MAX(0,X2-SUM(Y2:AD2))", "=AJ2/F2", "=U2/(R2*S2*X2)", "=AF2/U2", "='Input Data'!$AK2*'Input Data'!$AL2*'Input Data'!$AM2"], [2.0, "2026-01-02 00:00:00", "Strawberry", "Gelatine Starch", 18400.0, "=E3/20/0.8", 1380.0, 6440.0, 7590.0, "", "", "", 7590.0, "='Input Data'!$G3+'Input Data'!$H3+'Input Data'!$I3+'Input Data'!$J3+'Input Data'!$K3+'Input Data'!$L3+'Input Data'!$M3", 30.0, 30.0, "=IFERROR(P3/(N3+O3),0)", 0.8, 20.0, 23000.0, 18450.0, "", "=IFERROR((E3/(N3-O3)),0)", 1185.0, 10.0, "", "", "", 45.0, "", "=SUM('Input Data'!$Y3:$AD3)", 16400.0, 7.0, "=AF3+AG3", "=AF3/N3", "=MAX(0,X3-SUM(Y3:AD3))", "=AJ3/F3", "=U3/(R3*S3*X3)", "=AF3/U3", "='Input Data'!$AK3*'Input Data'!$AL3*'Input Data'!$AM3"], [3.0, "2026-01-03 00:00:00", "Strawberry", "Gelatine Starch", 6400.0, "=E4/20/0.8", 480.0, 2240.0, 2640.0, "", "", "", 2640.0, "='Input Data'!$G4+'Input Data'!$H4+'Input Data'!$I4+'Input Data'!$J4+'Input Data'!$K4+'Input Data'!$L4+'Input Data'!$M4", 200.0, 200.0, "=IFERROR(P4/(N4+O4),0)", 0.8, 20.0, 8000.0, 6370.0, "", "=IFERROR((E4/(N4-O4)),0)", 410.0, 10.0, "", "", "", 10.0, 45.0, "=SUM('Input Data'!$Y4:$AD4)", 5400.0, 250.0, "=AF4+AG4", "=AF4/N4", "=MAX(0,X4-SUM(Y4:AD4))", "=AJ4/F4", "=U4/(R4*S4*X4)", "=AF4/U4", "='Input Data'!$AK4*'Input Data'!$AL4*'Input Data'!$AM4"], [4.0, "2026-01-04 00:00:00", "Glow Stick", "Gelatine Starch", 9245.6, "=E5/25/1.1", 660.0, 2886.0, 2731.0, "", "", 1650.0, 3630.0, "='Input Data'!$G5+'Input Data'!$H5+'Input Data'!$I5+'Input Data'!$J5+'Input Data'!$K5+'Input Data'!$L5+'Input Data'!$M5", 100.0, 100.0, "=IFERROR(P5/(N5+O5),0)", 1.1, 25.0, 8405.09090909091, 9245.6, "", "=IFERROR((E5/(N5-O5)),0)", 350.0, "", 25.0, "", "", "", "", "=SUM('Input Data'!$Y5:$AD5)", 8300.0, 15.0, "=AF5+AG5", "=AF5/N5", "=MAX(0,X5-SUM(Y5:AD5))", "=AJ5/F5", "=U5/(R5*S5*X5)", "=AF5/U5", "='Input Data'!$AK5*'Input Data'!$AL5*'Input Data'!$AM5"], [5.0, "2026-01-05 00:00:00", "Cola Bottle", "Gelatine Starch", 11126.128, "=E6/25/1.3", 754.74, 3155.0, 3700.0, "", 260.0, 1886.85, 4151.07, "='Input Data'!$G6+'Input Data'!$H6+'Input Data'!$I6+'Input Data'!$J6+'Input Data'!$K6+'Input Data'!$L6+'Input Data'!$M6", 50.0, 50.0, "=IFERROR(P6/(N6+O6),0)", 1.3, 25.0, 8558.56, 11126.128, "", "=IFERROR((E6/(N6-O6)),0)", 345.0, "", "", "", "", "", 45.0, "=SUM('Input Data'!$Y6:$AD6)", 10000.0, 6.0, "=AF6+AG6", "=AF6/N6", "=MAX(0,X6-SUM(Y6:AD6))", "=AJ6/F6", "=U6/(R6*S6*X6)", "=AF6/U6", "='Input Data'!$AK6*'Input Data'!$AL6*'Input Data'!$AM6"], [6.0, "2026-01-06 00:00:00", "Cola Bottle", "Gelatine Starch", 10368.0, "=E7/25/1.3", 720.0, 2769.0, 3456.0, "", 255.0, 1800.0, 3960.0, "='Input Data'!$G7+'Input Data'!$H7+'Input Data'!$I7+'Input Data'!$J7+'Input Data'!$K7+'Input Data'!$L7+'Input Data'!$M7", 20.0, 20.0, "=IFERROR(P7/(N7+O7),0)", 1.3, 25.0, 7975.38461538462, 10368.0, "", "=IFERROR((E7/(N7-O7)),0)", 320.0, "", "", "", 15.0, "", "", "=SUM('Input Data'!$Y7:$AD7)", 9300.0, 20.0, "=AF7+AG7", "=AF7/N7", "=MAX(0,X7-SUM(Y7:AD7))", "=AJ7/F7", "=U7/(R7*S7*X7)", "=AF7/U7", "='Input Data'!$AK7*'Input Data'!$AL7*'Input Data'!$AM7"], [7.0, "2026-01-07 00:00:00", "Pizza", "Gelatine Pectine Starch", 5440.0, "=E8/18/0.8", 408.0, 1904.0, 2244.0, "", "", "", 2244.0, "='Input Data'!$G8+'Input Data'!$H8+'Input Data'!$I8+'Input Data'!$J8+'Input Data'!$K8+'Input Data'!$L8+'Input Data'!$M8", 150.0, 150.0, "=IFERROR(P8/(N8+O8),0)", 0.8, 18.0, 6800.0, 5440.0, "", "=IFERROR((E8/(N8-O8)),0)", 440.0, 15.0, "", "", "", "", 120.0, "=SUM('Input Data'!$Y8:$AD8)", 4896.0, 6.0, "=AF8+AG8", "=AF8/N8", "=MAX(0,X8-SUM(Y8:AD8))", "=AJ8/F8", "=U8/(R8*S8*X8)", "=AF8/U8", "='Input Data'!$AK8*'Input Data'!$AL8*'Input Data'!$AM8"], [8.0, "2026-01-08 00:00:00", "Pizza", "Gelatine Pectine Starch", 4000.0, "=E9/18/0.8", 300.0, 1400.0, 1650.0, "", "", "", 1650.0, "='Input Data'!$G9+'Input Data'!$H9+'Input Data'!$I9+'Input Data'!$J9+'Input Data'!$K9+'Input Data'!$L9+'Input Data'!$M9", 200.0, 200.0, "=IFERROR(P9/(N9+O9),0)", 0.8, 18.0, 5000.0, 4000.0, "", "=IFERROR((E9/(N9-O9)),0)", 280.0, 25.0, "", "", "", "", 60.0, "=SUM('Input Data'!$Y9:$AD9)", 3500.0, 25.0, "=AF9+AG9", "=AF9/N9", "=MAX(0,X9-SUM(Y9:AD9))", "=AJ9/F9", "=U9/(R9*S9*X9)", "=AF9/U9", "='Input Data'!$AK9*'Input Data'!$AL9*'Input Data'!$AM9"], [9.0, "2026-01-09 00:00:00", "Ring Lets", "Gelatine Starch", 8800.0, "=E10/20/1.1", 660.0, 3080.0, 3630.0, "", "", "", 3630.0, "='Input Data'!$G10+'Input Data'!$H10+'Input Data'!$I10+'Input Data'!$J10+'Input Data'!$K10+'Input Data'!$L10+'Input Data'!$M10", 30.0, 30.0, "=IFERROR(P10/(N10+O10),0)", 1.1, 20.0, 8000.0, 8800.0, "", "=IFERROR((E10/(N10-O10)),0)", 475.0, 10.0, "", 150.0, "", "", 75.0, "=SUM('Input Data'!$Y10:$AD10)", 7808.0, 20.0, "=AF10+AG10", "=AF10/N10", "=MAX(0,X10-SUM(Y10:AD10))", "=AJ10/F10", "=U10/(R10*S10*X10)", "=AF10/U10", "='Input Data'!$AK10*'Input Data'!$AL10*'Input Data'!$AM10"], [10.0, "2026-01-10 00:00:00", "Raspberry", "Gelatine Starch", 13728.8, "=E11/25/1.2", 900.0, 3865.0, 4654.0, "", 542.0, 2250.0, 4950.0, "='Input Data'!$G11+'Input Data'!$H11+'Input Data'!$I11+'Input Data'!$J11+'Input Data'!$K11+'Input Data'!$L11+'Input Data'!$M11", 30.0, 30.0, "=IFERROR(P11/(N11+O11),0)", 1.1, 25.0, 12480.7272727273, 13728.8, "", "=IFERROR((E11/(N11-O11)),0)", 510.0, "", "", "", 60.0, "", "", "=SUM('Input Data'!$Y11:$AD11)", 12255.92, 15.0, "=AF11+AG11", "=AF11/N11", "=MAX(0,X11-SUM(Y11:AD11))", "=AJ11/F11", "=U11/(R11*S11*X11)", "=AF11/U11", "='Input Data'!$AK11*'Input Data'!$AL11*'Input Data'!$AM11"], [11.0, "2026-01-11 00:00:00", "Glow Stick", "Gelatine Starch", 9038.4, "=E12/25/1.1", 588.0, 2456.0, 2986.0, "", 564.0, 1470.0, 3234.0, "='Input Data'!$G12+'Input Data'!$H12+'Input Data'!$I12+'Input Data'!$J12+'Input Data'!$K12+'Input Data'!$L12+'Input Data'!$M12", 50.0, 50.0, "=IFERROR(P12/(N12+O12),0)", 1.1, 25.0, 8216.72727272727, 9038.4, "", "=IFERROR((E12/(N12-O12)),0)", 360.0, "", "", "", "", "", 45.0, "=SUM('Input Data'!$Y12:$AD12)", 8100.0, 25.0, "=AF12+AG12", "=AF12/N12", "=MAX(0,X12-SUM(Y12:AD12))", "=AJ12/F12", "=U12/(R12*S12*X12)", "=AF12/U12", "='Input Data'!$AK12*'Input Data'!$AL12*'Input Data'!$AM12"], [12.0, "2026-01-12 00:00:00", "Heart", "Gelatine Starch", 5840.0, "=E13/25/0.8", 438.0, 2044.0, 2409.0, "", "", "", 2409.0, "='Input Data'!$G13+'Input Data'!$H13+'Input Data'!$I13+'Input Data'!$J13+'Input Data'!$K13+'Input Data'!$L13+'Input Data'!$M13", 30.0, 30.0, "=IFERROR(P13/(N13+O13),0)", 0.8, 25.0, 7300.0, 5840.0, "", "=IFERROR((E13/(N13-O13)),0)", 300.0, "", "", "", "", "", 30.0, "=SUM('Input Data'!$Y13:$AD13)", 5056.0, 20.0, "=AF13+AG13", "=AF13/N13", "=MAX(0,X13-SUM(Y13:AD13))", "=AJ13/F13", "=U13/(R13*S13*X13)", "=AF13/U13", "='Input Data'!$AK13*'Input Data'!$AL13*'Input Data'!$AM13"], [13.0, "2026-01-13 00:00:00", "Ring", "Gelatine Starch", 6240.0, "=E14/20/1.1", 468.0, 2184.0, 2574.0, "", "", "", 2574.0, "='Input Data'!$G14+'Input Data'!$H14+'Input Data'!$I14+'Input Data'!$J14+'Input Data'!$K14+'Input Data'!$L14+'Input Data'!$M14", 30.0, 30.0, "=IFERROR(P14/(N14+O14),0)", 1.1, 20.0, 5672.72727272727, 6240.0, "", "=IFERROR((E14/(N14-O14)),0)", 305.0, "", "", "", "", "", 45.0, "=SUM('Input Data'!$Y14:$AD14)", 5616.0, 15.0, "=AF14+AG14", "=AF14/N14", "=MAX(0,X14-SUM(Y14:AD14))", "=AJ14/F14", "=U14/(R14*S14*X14)", "=AF14/U14", "='Input Data'!$AK14*'Input Data'!$AL14*'Input Data'!$AM14"], [14.0, "2026-01-14 00:00:00", "Bears", "Gelatine", 16272.0, "=E15/25/1.1", 1197.6, 5588.8, 6586.8, 380.0, "", "", 6586.8, "='Input Data'!$G15+'Input Data'!$H15+'Input Data'!$I15+'Input Data'!$J15+'Input Data'!$K15+'Input Data'!$L15+'Input Data'!$M15", 50.0, 50.0, "=IFERROR(P15/(N15+O15),0)", 1.1, 25.0, 14792.7272727273, 16272.0, "", "=IFERROR((E15/(N15-O15)),0)", 620.0, "", "", "", "", "", 45.0, "=SUM('Input Data'!$Y15:$AD15)", 14607.0, 25.0, "=AF15+AG15", "=AF15/N15", "=MAX(0,X15-SUM(Y15:AD15))", "=AJ15/F15", "=U15/(R15*S15*X15)", "=AF15/U15", "='Input Data'!$AK15*'Input Data'!$AL15*'Input Data'!$AM15"], [15.0, "2026-01-15 00:00:00", "Apple Ring", "Gelatine", 11464.0, "=E16/20/1.1", 843.0, 3934.0, 4636.5, 280.0, "", "", 4636.5, "='Input Data'!$G16+'Input Data'!$H16+'Input Data'!$I16+'Input Data'!$J16+'Input Data'!$K16+'Input Data'!$L16+'Input Data'!$M16", 30.0, 30.0, "=IFERROR(P16/(N16+O16),0)", 1.1, 20.0, 10421.8181818182, 11464.0, "", "=IFERROR((E16/(N16-O16)),0)", 550.0, 30.0, "", "", "", "", 60.0, "=SUM('Input Data'!$Y16:$AD16)", 10234.0, 20.0, "=AF16+AG16", "=AF16/N16", "=MAX(0,X16-SUM(Y16:AD16))", "=AJ16/F16", "=U16/(R16*S16*X16)", "=AF16/U16", "='Input Data'!$AK16*'Input Data'!$AL16*'Input Data'!$AM16"], [16.0, "2026-01-16 00:00:00", "Worm", "Gelatine Starch", 4012.0, "=E17/20/1", 276.0, 1186.0, 1345.0, "", "", 690.0, 1518.0, "='Input Data'!$G17+'Input Data'!$H17+'Input Data'!$I17+'Input Data'!$J17+'Input Data'!$K17+'Input Data'!$L17+'Input Data'!$M17", 100.0, 100.0, "=IFERROR(P17/(N17+O17),0)", 1.0, 20.0, 4012.0, 4012.0, "", "=IFERROR((E17/(N17-O17)),0)", 230.0, "", "", "", "", "", 45.0, "=SUM('Input Data'!$Y17:$AD17)", 3600.0, 15.0, "=AF17+AG17", "=AF17/N17", "=MAX(0,X17-SUM(Y17:AD17))", "=AJ17/F17", "=U17/(R17*S17*X17)", "=AF17/U17", "='Input Data'!$AK17*'Input Data'!$AL17*'Input Data'!$AM17"], [17.0, "2026-01-17 00:00:00", "Pizza", "Gelatine Pectine Starch", 4640.0, "=E18/18/0.8", 348.0, 1624.0, 1914.0, "", "", "", 1914.0, "='Input Data'!$G18+'Input Data'!$H18+'Input Data'!$I18+'Input Data'!$J18+'Input Data'!$K18+'Input Data'!$L18+'Input Data'!$M18", 50.0, 50.0, "=IFERROR(P18/(N18+O18),0)", 0.8, 18.0, 5800.0, 4640.0, "", "=IFERROR((E18/(N18-O18)),0)", 331.222222222222, "", 120.0, "", "", "", 75.0, "=SUM('Input Data'!$Y18:$AD18)", 4150.0, 25.0, "=AF18+AG18", "=AF18/N18", "=MAX(0,X18-SUM(Y18:AD18))", "=AJ18/F18", "=U18/(R18*S18*X18)", "=AF18/U18", "='Input Data'!$AK18*'Input Data'!$AL18*'Input Data'!$AM18"], [18.0, "2026-01-18 00:00:00", "Cherry", "Gelatine Pectine Starch", 3844.8, "=E19/20/0.8", 288.36, 1345.68, 1585.98, "", "", "", 1585.98, "='Input Data'!$G19+'Input Data'!$H19+'Input Data'!$I19+'Input Data'!$J19+'Input Data'!$K19+'Input Data'!$L19+'Input Data'!$M19", 20.0, 20.0, "=IFERROR(P19/(N19+O19),0)", 0.8, 20.0, 4806.0, 3844.8, "", "=IFERROR((E19/(N19-O19)),0)", 330.3, 15.0, "", "", 60.0, "", 30.0, "=SUM('Input Data'!$Y19:$AD19)", 3320.0, 150.0, "=AF19+AG19", "=AF19/N19", "=MAX(0,X19-SUM(Y19:AD19))", "=AJ19/F19", "=U19/(R19*S19*X19)", "=AF19/U19", "='Input Data'!$AK19*'Input Data'!$AL19*'Input Data'!$AM19"], [19.0, "2026-01-19 00:00:00", "Pizza", "Gelatine Pectine Starch", 5440.0, "=E20/18/0.8", 408.0, 1904.0, 2244.0, "", "", "", 2244.0, "='Input Data'!$G20+'Input Data'!$H20+'Input Data'!$I20+'Input Data'!$J20+'Input Data'!$K20+'Input Data'!$L20+'Input Data'!$M20", 150.0, 150.0, "=IFERROR(P20/(N20+O20),0)", 0.8, 18.0, 6800.0, 5440.0, "", "=IFERROR((E20/(N20-O20)),0)", 430.0, 25.0, "", "", "", "", 30.0, "=SUM('Input Data'!$Y20:$AD20)", 4892.0, 7.0, "=AF20+AG20", "=AF20/N20", "=MAX(0,X20-SUM(Y20:AD20))", "=AJ20/F20", "=U20/(R20*S20*X20)", "=AF20/U20", "='Input Data'!$AK20*'Input Data'!$AL20*'Input Data'!$AM20"], [20.0, "2026-01-20 00:00:00", "Pizza", "Gelatine Pectine Starch", 4000.0, "=E21/18/0.8", 300.0, 1400.0, 1650.0, "", "", "", 1650.0, "='Input Data'!$G21+'Input Data'!$H21+'Input Data'!$I21+'Input Data'!$J21+'Input Data'!$K21+'Input Data'!$L21+'Input Data'!$M21", 100.0, 100.0, "=IFERROR(P21/(N21+O21),0)", 0.8, 18.0, 5000.0, 4000.0, "", "=IFERROR((E21/(N21-O21)),0)", 367.777777777778, 20.0, "", "", "", "", 90.0, "=SUM('Input Data'!$Y21:$AD21)", 3600.0, 100.0, "=AF21+AG21", "=AF21/N21", "=MAX(0,X21-SUM(Y21:AD21))", "=AJ21/F21", "=U21/(R21*S21*X21)", "=AF21/U21", "='Input Data'!$AK21*'Input Data'!$AL21*'Input Data'!$AM21"], [21.0, "2026-01-21 00:00:00", "Ring Lets", "Gelatine Starch", 9610.4, "=E22/20/1.1", 660.0, 2786.0, 3287.0, "", "", 1650.0, 3630.0, "='Input Data'!$G22+'Input Data'!$H22+'Input Data'!$I22+'Input Data'!$J22+'Input Data'!$K22+'Input Data'!$L22+'Input Data'!$M22", 50.0, 50.0, "=IFERROR(P22/(N22+O22),0)", 1.1, 20.0, 8736.72727272727, 9610.4, "", "=IFERROR((E22/(N22-O22)),0)", 476.836363636364, "", "", "", "", "", 60.0, "=SUM('Input Data'!$Y22:$AD22)", 8649.36, 20.0, "=AF22+AG22", "=AF22/N22", "=MAX(0,X22-SUM(Y22:AD22))", "=AJ22/F22", "=U22/(R22*S22*X22)", "=AF22/U22", "='Input Data'!$AK22*'Input Data'!$AL22*'Input Data'!$AM22"], [22.0, "2026-01-22 00:00:00", "Raspberry", "Gelatine Starch", 13883.2, "=E23/25/1.1", 900.0, 3965.0, 4765.0, "", 524.0, 2250.0, 4950.0, "='Input Data'!$G23+'Input Data'!$H23+'Input Data'!$I23+'Input Data'!$J23+'Input Data'!$K23+'Input Data'!$L23+'Input Data'!$M23", 20.0, 20.0, "=IFERROR(P23/(N23+O23),0)", 1.1, 25.0, 12621.0909090909, 13883.2, "", "=IFERROR((E23/(N23-O23)),0)", 530.0, 10.0, "", "", "", "", 30.0, "=SUM('Input Data'!$Y23:$AD23)", 12500.0, 15.0, "=AF23+AG23", "=AF23/N23", "=MAX(0,X23-SUM(Y23:AD23))", "=AJ23/F23", "=U23/(R23*S23*X23)", "=AF23/U23", "='Input Data'!$AK23*'Input Data'!$AL23*'Input Data'!$AM23"], [23.0, "2026-01-23 00:00:00", "Glow Stick", "Gelatine Starch", 9219.2, "=E24/25/1.1", 588.0, 2567.0, 3023.0, "", 642.0, 1470.0, 3234.0, "='Input Data'!$G24+'Input Data'!$H24+'Input Data'!$I24+'Input Data'!$J24+'Input Data'!$K24+'Input Data'!$L24+'Input Data'!$M24", 150.0, 150.0, "=IFERROR(P24/(N24+O24),0)", 1.1, 25.0, 8381.09090909091, 9219.2, "", "=IFERROR((E24/(N24-O24)),0)", 350.0, "", "", "", "", "", 35.0, "=SUM('Input Data'!$Y24:$AD24)", 8300.0, 25.0, "=AF24+AG24", "=AF24/N24", "=MAX(0,X24-SUM(Y24:AD24))", "=AJ24/F24", "=U24/(R24*S24*X24)", "=AF24/U24", "='Input Data'!$AK24*'Input Data'!$AL24*'Input Data'!$AM24"], [24.0, "2026-01-24 00:00:00", "Heart", "Gelatine Starch", 5840.0, "=E25/25/0.8", 438.0, 2044.0, 2409.0, "", "", "", 2409.0, "='Input Data'!$G25+'Input Data'!$H25+'Input Data'!$I25+'Input Data'!$J25+'Input Data'!$K25+'Input Data'!$L25+'Input Data'!$M25", 200.0, 200.0, "=IFERROR(P25/(N25+O25),0)", 0.8, 25.0, 7300.0, 5840.0, "", "=IFERROR((E25/(N25-O25)),0)", 360.0, 60.0, "", "", "", "", 30.0, "=SUM('Input Data'!$Y25:$AD25)", 5256.0, 20.0, "=AF25+AG25", "=AF25/N25", "=MAX(0,X25-SUM(Y25:AD25))", "=AJ25/F25", "=U25/(R25*S25*X25)", "=AF25/U25", "='Input Data'!$AK25*'Input Data'!$AL25*'Input Data'!$AM25"], [25.0, "2026-01-25 00:00:00", "Sour Strawberry", "Starch", 6000.0, "=E26/20/0.8", 450.0, 2100.0, 2475.0, "", "", "", 2475.0, "='Input Data'!$G26+'Input Data'!$H26+'Input Data'!$I26+'Input Data'!$J26+'Input Data'!$K26+'Input Data'!$L26+'Input Data'!$M26", 30.0, 30.0, "=IFERROR(P26/(N26+O26),0)", 0.8, 20.0, 7500.0, 6000.0, "", "=IFERROR((E26/(N26-O26)),0)", 400.0, "", "", "", "", "", 40.0, "=SUM('Input Data'!$Y26:$AD26)", 5400.0, 15.0, "=AF26+AG26", "=AF26/N26", "=MAX(0,X26-SUM(Y26:AD26))", "=AJ26/F26", "=U26/(R26*S26*X26)", "=AF26/U26", "='Input Data'!$AK26*'Input Data'!$AL26*'Input Data'!$AM26"], [26.0, "2026-01-26 00:00:00", "Sour Strawberry", "Starch", 8000.0, "=E27/20/0.8", 600.0, 2800.0, 3300.0, "", "", "", 3300.0, "='Input Data'!$G27+'Input Data'!$H27+'Input Data'!$I27+'Input Data'!$J27+'Input Data'!$K27+'Input Data'!$L27+'Input Data'!$M27", 30.0, 30.0, "=IFERROR(P27/(N27+O27),0)", 0.8, 20.0, 10000.0, 8000.0, "", "=IFERROR((E27/(N27-O27)),0)", 510.0, "", "", "", "", "", 30.0, "=SUM('Input Data'!$Y27:$AD27)", 7250.0, 59.0, "=AF27+AG27", "=AF27/N27", "=MAX(0,X27-SUM(Y27:AD27))", "=AJ27/F27", "=U27/(R27*S27*X27)", "=AF27/U27", "='Input Data'!$AK27*'Input Data'!$AL27*'Input Data'!$AM27"], [27.0, "2026-01-27 00:00:00", "Strawberry", "Gelatine Starch", 6400.0, "=E28/20/0.8", 480.0, 2240.0, 2640.0, "", "", "", 2640.0, "='Input Data'!$G28+'Input Data'!$H28+'Input Data'!$I28+'Input Data'!$J28+'Input Data'!$K28+'Input Data'!$L28+'Input Data'!$M28", 50.0, 50.0, "=IFERROR(P28/(N28+O28),0)", 0.8, 20.0, 8000.0, 6400.0, "", "=IFERROR((E28/(N28-O28)),0)", 455.0, 30.0, "", "", "", "", 40.0, "=SUM('Input Data'!$Y28:$AD28)", 5864.0, 20.0, "=AF28+AG28", "=AF28/N28", "=MAX(0,X28-SUM(Y28:AD28))", "=AJ28/F28", "=U28/(R28*S28*X28)", "=AF28/U28", "='Input Data'!$AK28*'Input Data'!$AL28*'Input Data'!$AM28"], [28.0, "2026-01-28 00:00:00", "Glow Stick", "Gelatine Starch", 10473.6, "=E29/25/1.1", 660.0, 2987.0, 3445.0, "", 720.0, 1650.0, 3630.0, "='Input Data'!$G29+'Input Data'!$H29+'Input Data'!$I29+'Input Data'!$J29+'Input Data'!$K29+'Input Data'!$L29+'Input Data'!$M29", 30.0, 30.0, "=IFERROR(P29/(N29+O29),0)", 1.1, 25.0, 9521.45454545454, 10473.6, "", "=IFERROR((E29/(N29-O29)),0)", 405.0, "", "", "", "", "", 30.0, "=SUM('Input Data'!$Y29:$AD29)", 9552.0, 15.0, "=AF29+AG29", "=AF29/N29", "=MAX(0,X29-SUM(Y29:AD29))", "=AJ29/F29", "=U29/(R29*S29*X29)", "=AF29/U29", "='Input Data'!$AK29*'Input Data'!$AL29*'Input Data'!$AM29"], [29.0, "2026-01-29 00:00:00", "Cola Bottle", "Gelatine Starch", 9137.6, "=E30/25/1", 600.0, 2653.0, 3149.0, "", 220.0, 1500.0, 3300.0, "='Input Data'!$G30+'Input Data'!$H30+'Input Data'!$I30+'Input Data'!$J30+'Input Data'!$K30+'Input Data'!$L30+'Input Data'!$M30", 30.0, 30.0, "=IFERROR(P30/(N30+O30),0)", 1.0, 25.0, 9137.6, 9137.6, "", "=IFERROR((E30/(N30-O30)),0)", 380.0, "", "", "", "", "", 30.0, "=SUM('Input Data'!$Y30:$AD30)", 8200.0, 25.0, "=AF30+AG30", "=AF30/N30", "=MAX(0,X30-SUM(Y30:AD30))", "=AJ30/F30", "=U30/(R30*S30*X30)", "=AF30/U30", "='Input Data'!$AK30*'Input Data'!$AL30*'Input Data'!$AM30"], [30.0, "2026-01-30 00:00:00", "Cola Bottle", "Gelatine Starch", 10656.0, "=E31/25/1", 720.0, 3124.0, 3456.0, "", 260.0, 1800.0, 3960.0, "='Input Data'!$G31+'Input Data'!$H31+'Input Data'!$I31+'Input Data'!$J31+'Input Data'!$K31+'Input Data'!$L31+'Input Data'!$M31", 50.0, 50.0, "=IFERROR(P31/(N31+O31),0)", 1.0, 25.0, 10656.0, 10656.0, "", "=IFERROR((E31/(N31-O31)),0)", 450.0, "", "", "", "", "", 30.0, "=SUM('Input Data'!$Y31:$AD31)", 9400.0, 130.0, "=AF31+AG31", "=AF31/N31", "=MAX(0,X31-SUM(Y31:AD31))", "=AJ31/F31", "=U31/(R31*S31*X31)", "=AF31/U31", "='Input Data'!$AK31*'Input Data'!$AL31*'Input Data'!$AM31"]], "Sheet3": [["", "Item Name", "Weight per tray", "Speed ", "Cycle time per minute"], ["", "Apple Ring", 1.1, 20.0, "=D2*C2"], ["", "Bears", 1.1, 25.0, "=D3*C3"], ["", "Cherry", 0.8, 20.0, "=D4*C4"], ["", "Cola Bottle", 1.0, 25.0, "=D5*C5"], ["", "Glow Stick", 1.1, 25.0, "=D6*C6"], ["", "Heart", 0.8, 25.0, "=D7*C7"], ["", "Pizza", 0.8, 18.0, "=D8*C8"], ["", "Raspberry", 1.1, 25.0, "=D9*C9"], ["", "Ring", 1.1, 20.0, "=D10*C10"], ["", "Ring Lets", 1.1, 20.0, "=D11*C11"], ["", "Sour Strawberry", 0.8, 20.0, "=D12*C12"], ["", "Strawberry", 0.8, 20.0, "=D13*C13"], ["", "Worm", 1.0, 20.0, "=D14*C14"]], "Subyektuf Karyawan": [["Employee ID", "Employee Name", "Department", "Position", "Period", "Target Achievement %", "Quality %", "Productivity OEE %", "Attendance %", "Safety %", "Waste Downtime %", "Teamwork %", "Problem Solving %", "Final Score", "Rating", "Rank", "Remarks"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F2:M2)=0,\"\",ROUND(F2*25%+G2*20%+H2*15%+I2*10%+J2*10%+K2*10%+L2*5%+M2*5%,2))", "=IF(N2=\"\",\"\",IF(N2>=90,\"A\",IF(N2>=80,\"B\",IF(N2>=70,\"C\",IF(N2>=60,\"D\",\"E\")))))", "=IF(N2=\"\",\"\",RANK(N2,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F3:M3)=0,\"\",ROUND(F3*25%+G3*20%+H3*15%+I3*10%+J3*10%+K3*10%+L3*5%+M3*5%,2))", "=IF(N3=\"\",\"\",IF(N3>=90,\"A\",IF(N3>=80,\"B\",IF(N3>=70,\"C\",IF(N3>=60,\"D\",\"E\")))))", "=IF(N3=\"\",\"\",RANK(N3,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F4:M4)=0,\"\",ROUND(F4*25%+G4*20%+H4*15%+I4*10%+J4*10%+K4*10%+L4*5%+M4*5%,2))", "=IF(N4=\"\",\"\",IF(N4>=90,\"A\",IF(N4>=80,\"B\",IF(N4>=70,\"C\",IF(N4>=60,\"D\",\"E\")))))", "=IF(N4=\"\",\"\",RANK(N4,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F5:M5)=0,\"\",ROUND(F5*25%+G5*20%+H5*15%+I5*10%+J5*10%+K5*10%+L5*5%+M5*5%,2))", "=IF(N5=\"\",\"\",IF(N5>=90,\"A\",IF(N5>=80,\"B\",IF(N5>=70,\"C\",IF(N5>=60,\"D\",\"E\")))))", "=IF(N5=\"\",\"\",RANK(N5,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F6:M6)=0,\"\",ROUND(F6*25%+G6*20%+H6*15%+I6*10%+J6*10%+K6*10%+L6*5%+M6*5%,2))", "=IF(N6=\"\",\"\",IF(N6>=90,\"A\",IF(N6>=80,\"B\",IF(N6>=70,\"C\",IF(N6>=60,\"D\",\"E\")))))", "=IF(N6=\"\",\"\",RANK(N6,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F7:M7)=0,\"\",ROUND(F7*25%+G7*20%+H7*15%+I7*10%+J7*10%+K7*10%+L7*5%+M7*5%,2))", "=IF(N7=\"\",\"\",IF(N7>=90,\"A\",IF(N7>=80,\"B\",IF(N7>=70,\"C\",IF(N7>=60,\"D\",\"E\")))))", "=IF(N7=\"\",\"\",RANK(N7,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F8:M8)=0,\"\",ROUND(F8*25%+G8*20%+H8*15%+I8*10%+J8*10%+K8*10%+L8*5%+M8*5%,2))", "=IF(N8=\"\",\"\",IF(N8>=90,\"A\",IF(N8>=80,\"B\",IF(N8>=70,\"C\",IF(N8>=60,\"D\",\"E\")))))", "=IF(N8=\"\",\"\",RANK(N8,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F9:M9)=0,\"\",ROUND(F9*25%+G9*20%+H9*15%+I9*10%+J9*10%+K9*10%+L9*5%+M9*5%,2))", "=IF(N9=\"\",\"\",IF(N9>=90,\"A\",IF(N9>=80,\"B\",IF(N9>=70,\"C\",IF(N9>=60,\"D\",\"E\")))))", "=IF(N9=\"\",\"\",RANK(N9,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F10:M10)=0,\"\",ROUND(F10*25%+G10*20%+H10*15%+I10*10%+J10*10%+K10*10%+L10*5%+M10*5%,2))", "=IF(N10=\"\",\"\",IF(N10>=90,\"A\",IF(N10>=80,\"B\",IF(N10>=70,\"C\",IF(N10>=60,\"D\",\"E\")))))", "=IF(N10=\"\",\"\",RANK(N10,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F11:M11)=0,\"\",ROUND(F11*25%+G11*20%+H11*15%+I11*10%+J11*10%+K11*10%+L11*5%+M11*5%,2))", "=IF(N11=\"\",\"\",IF(N11>=90,\"A\",IF(N11>=80,\"B\",IF(N11>=70,\"C\",IF(N11>=60,\"D\",\"E\")))))", "=IF(N11=\"\",\"\",RANK(N11,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F12:M12)=0,\"\",ROUND(F12*25%+G12*20%+H12*15%+I12*10%+J12*10%+K12*10%+L12*5%+M12*5%,2))", "=IF(N12=\"\",\"\",IF(N12>=90,\"A\",IF(N12>=80,\"B\",IF(N12>=70,\"C\",IF(N12>=60,\"D\",\"E\")))))", "=IF(N12=\"\",\"\",RANK(N12,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F13:M13)=0,\"\",ROUND(F13*25%+G13*20%+H13*15%+I13*10%+J13*10%+K13*10%+L13*5%+M13*5%,2))", "=IF(N13=\"\",\"\",IF(N13>=90,\"A\",IF(N13>=80,\"B\",IF(N13>=70,\"C\",IF(N13>=60,\"D\",\"E\")))))", "=IF(N13=\"\",\"\",RANK(N13,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F14:M14)=0,\"\",ROUND(F14*25%+G14*20%+H14*15%+I14*10%+J14*10%+K14*10%+L14*5%+M14*5%,2))", "=IF(N14=\"\",\"\",IF(N14>=90,\"A\",IF(N14>=80,\"B\",IF(N14>=70,\"C\",IF(N14>=60,\"D\",\"E\")))))", "=IF(N14=\"\",\"\",RANK(N14,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F15:M15)=0,\"\",ROUND(F15*25%+G15*20%+H15*15%+I15*10%+J15*10%+K15*10%+L15*5%+M15*5%,2))", "=IF(N15=\"\",\"\",IF(N15>=90,\"A\",IF(N15>=80,\"B\",IF(N15>=70,\"C\",IF(N15>=60,\"D\",\"E\")))))", "=IF(N15=\"\",\"\",RANK(N15,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F16:M16)=0,\"\",ROUND(F16*25%+G16*20%+H16*15%+I16*10%+J16*10%+K16*10%+L16*5%+M16*5%,2))", "=IF(N16=\"\",\"\",IF(N16>=90,\"A\",IF(N16>=80,\"B\",IF(N16>=70,\"C\",IF(N16>=60,\"D\",\"E\")))))", "=IF(N16=\"\",\"\",RANK(N16,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F17:M17)=0,\"\",ROUND(F17*25%+G17*20%+H17*15%+I17*10%+J17*10%+K17*10%+L17*5%+M17*5%,2))", "=IF(N17=\"\",\"\",IF(N17>=90,\"A\",IF(N17>=80,\"B\",IF(N17>=70,\"C\",IF(N17>=60,\"D\",\"E\")))))", "=IF(N17=\"\",\"\",RANK(N17,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F18:M18)=0,\"\",ROUND(F18*25%+G18*20%+H18*15%+I18*10%+J18*10%+K18*10%+L18*5%+M18*5%,2))", "=IF(N18=\"\",\"\",IF(N18>=90,\"A\",IF(N18>=80,\"B\",IF(N18>=70,\"C\",IF(N18>=60,\"D\",\"E\")))))", "=IF(N18=\"\",\"\",RANK(N18,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F19:M19)=0,\"\",ROUND(F19*25%+G19*20%+H19*15%+I19*10%+J19*10%+K19*10%+L19*5%+M19*5%,2))", "=IF(N19=\"\",\"\",IF(N19>=90,\"A\",IF(N19>=80,\"B\",IF(N19>=70,\"C\",IF(N19>=60,\"D\",\"E\")))))", "=IF(N19=\"\",\"\",RANK(N19,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F20:M20)=0,\"\",ROUND(F20*25%+G20*20%+H20*15%+I20*10%+J20*10%+K20*10%+L20*5%+M20*5%,2))", "=IF(N20=\"\",\"\",IF(N20>=90,\"A\",IF(N20>=80,\"B\",IF(N20>=70,\"C\",IF(N20>=60,\"D\",\"E\")))))", "=IF(N20=\"\",\"\",RANK(N20,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F21:M21)=0,\"\",ROUND(F21*25%+G21*20%+H21*15%+I21*10%+J21*10%+K21*10%+L21*5%+M21*5%,2))", "=IF(N21=\"\",\"\",IF(N21>=90,\"A\",IF(N21>=80,\"B\",IF(N21>=70,\"C\",IF(N21>=60,\"D\",\"E\")))))", "=IF(N21=\"\",\"\",RANK(N21,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F22:M22)=0,\"\",ROUND(F22*25%+G22*20%+H22*15%+I22*10%+J22*10%+K22*10%+L22*5%+M22*5%,2))", "=IF(N22=\"\",\"\",IF(N22>=90,\"A\",IF(N22>=80,\"B\",IF(N22>=70,\"C\",IF(N22>=60,\"D\",\"E\")))))", "=IF(N22=\"\",\"\",RANK(N22,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F23:M23)=0,\"\",ROUND(F23*25%+G23*20%+H23*15%+I23*10%+J23*10%+K23*10%+L23*5%+M23*5%,2))", "=IF(N23=\"\",\"\",IF(N23>=90,\"A\",IF(N23>=80,\"B\",IF(N23>=70,\"C\",IF(N23>=60,\"D\",\"E\")))))", "=IF(N23=\"\",\"\",RANK(N23,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F24:M24)=0,\"\",ROUND(F24*25%+G24*20%+H24*15%+I24*10%+J24*10%+K24*10%+L24*5%+M24*5%,2))", "=IF(N24=\"\",\"\",IF(N24>=90,\"A\",IF(N24>=80,\"B\",IF(N24>=70,\"C\",IF(N24>=60,\"D\",\"E\")))))", "=IF(N24=\"\",\"\",RANK(N24,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F25:M25)=0,\"\",ROUND(F25*25%+G25*20%+H25*15%+I25*10%+J25*10%+K25*10%+L25*5%+M25*5%,2))", "=IF(N25=\"\",\"\",IF(N25>=90,\"A\",IF(N25>=80,\"B\",IF(N25>=70,\"C\",IF(N25>=60,\"D\",\"E\")))))", "=IF(N25=\"\",\"\",RANK(N25,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F26:M26)=0,\"\",ROUND(F26*25%+G26*20%+H26*15%+I26*10%+J26*10%+K26*10%+L26*5%+M26*5%,2))", "=IF(N26=\"\",\"\",IF(N26>=90,\"A\",IF(N26>=80,\"B\",IF(N26>=70,\"C\",IF(N26>=60,\"D\",\"E\")))))", "=IF(N26=\"\",\"\",RANK(N26,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F27:M27)=0,\"\",ROUND(F27*25%+G27*20%+H27*15%+I27*10%+J27*10%+K27*10%+L27*5%+M27*5%,2))", "=IF(N27=\"\",\"\",IF(N27>=90,\"A\",IF(N27>=80,\"B\",IF(N27>=70,\"C\",IF(N27>=60,\"D\",\"E\")))))", "=IF(N27=\"\",\"\",RANK(N27,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F28:M28)=0,\"\",ROUND(F28*25%+G28*20%+H28*15%+I28*10%+J28*10%+K28*10%+L28*5%+M28*5%,2))", "=IF(N28=\"\",\"\",IF(N28>=90,\"A\",IF(N28>=80,\"B\",IF(N28>=70,\"C\",IF(N28>=60,\"D\",\"E\")))))", "=IF(N28=\"\",\"\",RANK(N28,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F29:M29)=0,\"\",ROUND(F29*25%+G29*20%+H29*15%+I29*10%+J29*10%+K29*10%+L29*5%+M29*5%,2))", "=IF(N29=\"\",\"\",IF(N29>=90,\"A\",IF(N29>=80,\"B\",IF(N29>=70,\"C\",IF(N29>=60,\"D\",\"E\")))))", "=IF(N29=\"\",\"\",RANK(N29,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F30:M30)=0,\"\",ROUND(F30*25%+G30*20%+H30*15%+I30*10%+J30*10%+K30*10%+L30*5%+M30*5%,2))", "=IF(N30=\"\",\"\",IF(N30>=90,\"A\",IF(N30>=80,\"B\",IF(N30>=70,\"C\",IF(N30>=60,\"D\",\"E\")))))", "=IF(N30=\"\",\"\",RANK(N30,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F31:M31)=0,\"\",ROUND(F31*25%+G31*20%+H31*15%+I31*10%+J31*10%+K31*10%+L31*5%+M31*5%,2))", "=IF(N31=\"\",\"\",IF(N31>=90,\"A\",IF(N31>=80,\"B\",IF(N31>=70,\"C\",IF(N31>=60,\"D\",\"E\")))))", "=IF(N31=\"\",\"\",RANK(N31,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F32:M32)=0,\"\",ROUND(F32*25%+G32*20%+H32*15%+I32*10%+J32*10%+K32*10%+L32*5%+M32*5%,2))", "=IF(N32=\"\",\"\",IF(N32>=90,\"A\",IF(N32>=80,\"B\",IF(N32>=70,\"C\",IF(N32>=60,\"D\",\"E\")))))", "=IF(N32=\"\",\"\",RANK(N32,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F33:M33)=0,\"\",ROUND(F33*25%+G33*20%+H33*15%+I33*10%+J33*10%+K33*10%+L33*5%+M33*5%,2))", "=IF(N33=\"\",\"\",IF(N33>=90,\"A\",IF(N33>=80,\"B\",IF(N33>=70,\"C\",IF(N33>=60,\"D\",\"E\")))))", "=IF(N33=\"\",\"\",RANK(N33,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F34:M34)=0,\"\",ROUND(F34*25%+G34*20%+H34*15%+I34*10%+J34*10%+K34*10%+L34*5%+M34*5%,2))", "=IF(N34=\"\",\"\",IF(N34>=90,\"A\",IF(N34>=80,\"B\",IF(N34>=70,\"C\",IF(N34>=60,\"D\",\"E\")))))", "=IF(N34=\"\",\"\",RANK(N34,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F35:M35)=0,\"\",ROUND(F35*25%+G35*20%+H35*15%+I35*10%+J35*10%+K35*10%+L35*5%+M35*5%,2))", "=IF(N35=\"\",\"\",IF(N35>=90,\"A\",IF(N35>=80,\"B\",IF(N35>=70,\"C\",IF(N35>=60,\"D\",\"E\")))))", "=IF(N35=\"\",\"\",RANK(N35,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F36:M36)=0,\"\",ROUND(F36*25%+G36*20%+H36*15%+I36*10%+J36*10%+K36*10%+L36*5%+M36*5%,2))", "=IF(N36=\"\",\"\",IF(N36>=90,\"A\",IF(N36>=80,\"B\",IF(N36>=70,\"C\",IF(N36>=60,\"D\",\"E\")))))", "=IF(N36=\"\",\"\",RANK(N36,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F37:M37)=0,\"\",ROUND(F37*25%+G37*20%+H37*15%+I37*10%+J37*10%+K37*10%+L37*5%+M37*5%,2))", "=IF(N37=\"\",\"\",IF(N37>=90,\"A\",IF(N37>=80,\"B\",IF(N37>=70,\"C\",IF(N37>=60,\"D\",\"E\")))))", "=IF(N37=\"\",\"\",RANK(N37,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F38:M38)=0,\"\",ROUND(F38*25%+G38*20%+H38*15%+I38*10%+J38*10%+K38*10%+L38*5%+M38*5%,2))", "=IF(N38=\"\",\"\",IF(N38>=90,\"A\",IF(N38>=80,\"B\",IF(N38>=70,\"C\",IF(N38>=60,\"D\",\"E\")))))", "=IF(N38=\"\",\"\",RANK(N38,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F39:M39)=0,\"\",ROUND(F39*25%+G39*20%+H39*15%+I39*10%+J39*10%+K39*10%+L39*5%+M39*5%,2))", "=IF(N39=\"\",\"\",IF(N39>=90,\"A\",IF(N39>=80,\"B\",IF(N39>=70,\"C\",IF(N39>=60,\"D\",\"E\")))))", "=IF(N39=\"\",\"\",RANK(N39,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F40:M40)=0,\"\",ROUND(F40*25%+G40*20%+H40*15%+I40*10%+J40*10%+K40*10%+L40*5%+M40*5%,2))", "=IF(N40=\"\",\"\",IF(N40>=90,\"A\",IF(N40>=80,\"B\",IF(N40>=70,\"C\",IF(N40>=60,\"D\",\"E\")))))", "=IF(N40=\"\",\"\",RANK(N40,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F41:M41)=0,\"\",ROUND(F41*25%+G41*20%+H41*15%+I41*10%+J41*10%+K41*10%+L41*5%+M41*5%,2))", "=IF(N41=\"\",\"\",IF(N41>=90,\"A\",IF(N41>=80,\"B\",IF(N41>=70,\"C\",IF(N41>=60,\"D\",\"E\")))))", "=IF(N41=\"\",\"\",RANK(N41,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F42:M42)=0,\"\",ROUND(F42*25%+G42*20%+H42*15%+I42*10%+J42*10%+K42*10%+L42*5%+M42*5%,2))", "=IF(N42=\"\",\"\",IF(N42>=90,\"A\",IF(N42>=80,\"B\",IF(N42>=70,\"C\",IF(N42>=60,\"D\",\"E\")))))", "=IF(N42=\"\",\"\",RANK(N42,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F43:M43)=0,\"\",ROUND(F43*25%+G43*20%+H43*15%+I43*10%+J43*10%+K43*10%+L43*5%+M43*5%,2))", "=IF(N43=\"\",\"\",IF(N43>=90,\"A\",IF(N43>=80,\"B\",IF(N43>=70,\"C\",IF(N43>=60,\"D\",\"E\")))))", "=IF(N43=\"\",\"\",RANK(N43,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F44:M44)=0,\"\",ROUND(F44*25%+G44*20%+H44*15%+I44*10%+J44*10%+K44*10%+L44*5%+M44*5%,2))", "=IF(N44=\"\",\"\",IF(N44>=90,\"A\",IF(N44>=80,\"B\",IF(N44>=70,\"C\",IF(N44>=60,\"D\",\"E\")))))", "=IF(N44=\"\",\"\",RANK(N44,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F45:M45)=0,\"\",ROUND(F45*25%+G45*20%+H45*15%+I45*10%+J45*10%+K45*10%+L45*5%+M45*5%,2))", "=IF(N45=\"\",\"\",IF(N45>=90,\"A\",IF(N45>=80,\"B\",IF(N45>=70,\"C\",IF(N45>=60,\"D\",\"E\")))))", "=IF(N45=\"\",\"\",RANK(N45,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F46:M46)=0,\"\",ROUND(F46*25%+G46*20%+H46*15%+I46*10%+J46*10%+K46*10%+L46*5%+M46*5%,2))", "=IF(N46=\"\",\"\",IF(N46>=90,\"A\",IF(N46>=80,\"B\",IF(N46>=70,\"C\",IF(N46>=60,\"D\",\"E\")))))", "=IF(N46=\"\",\"\",RANK(N46,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F47:M47)=0,\"\",ROUND(F47*25%+G47*20%+H47*15%+I47*10%+J47*10%+K47*10%+L47*5%+M47*5%,2))", "=IF(N47=\"\",\"\",IF(N47>=90,\"A\",IF(N47>=80,\"B\",IF(N47>=70,\"C\",IF(N47>=60,\"D\",\"E\")))))", "=IF(N47=\"\",\"\",RANK(N47,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F48:M48)=0,\"\",ROUND(F48*25%+G48*20%+H48*15%+I48*10%+J48*10%+K48*10%+L48*5%+M48*5%,2))", "=IF(N48=\"\",\"\",IF(N48>=90,\"A\",IF(N48>=80,\"B\",IF(N48>=70,\"C\",IF(N48>=60,\"D\",\"E\")))))", "=IF(N48=\"\",\"\",RANK(N48,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F49:M49)=0,\"\",ROUND(F49*25%+G49*20%+H49*15%+I49*10%+J49*10%+K49*10%+L49*5%+M49*5%,2))", "=IF(N49=\"\",\"\",IF(N49>=90,\"A\",IF(N49>=80,\"B\",IF(N49>=70,\"C\",IF(N49>=60,\"D\",\"E\")))))", "=IF(N49=\"\",\"\",RANK(N49,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F50:M50)=0,\"\",ROUND(F50*25%+G50*20%+H50*15%+I50*10%+J50*10%+K50*10%+L50*5%+M50*5%,2))", "=IF(N50=\"\",\"\",IF(N50>=90,\"A\",IF(N50>=80,\"B\",IF(N50>=70,\"C\",IF(N50>=60,\"D\",\"E\")))))", "=IF(N50=\"\",\"\",RANK(N50,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F51:M51)=0,\"\",ROUND(F51*25%+G51*20%+H51*15%+I51*10%+J51*10%+K51*10%+L51*5%+M51*5%,2))", "=IF(N51=\"\",\"\",IF(N51>=90,\"A\",IF(N51>=80,\"B\",IF(N51>=70,\"C\",IF(N51>=60,\"D\",\"E\")))))", "=IF(N51=\"\",\"\",RANK(N51,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F52:M52)=0,\"\",ROUND(F52*25%+G52*20%+H52*15%+I52*10%+J52*10%+K52*10%+L52*5%+M52*5%,2))", "=IF(N52=\"\",\"\",IF(N52>=90,\"A\",IF(N52>=80,\"B\",IF(N52>=70,\"C\",IF(N52>=60,\"D\",\"E\")))))", "=IF(N52=\"\",\"\",RANK(N52,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F53:M53)=0,\"\",ROUND(F53*25%+G53*20%+H53*15%+I53*10%+J53*10%+K53*10%+L53*5%+M53*5%,2))", "=IF(N53=\"\",\"\",IF(N53>=90,\"A\",IF(N53>=80,\"B\",IF(N53>=70,\"C\",IF(N53>=60,\"D\",\"E\")))))", "=IF(N53=\"\",\"\",RANK(N53,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F54:M54)=0,\"\",ROUND(F54*25%+G54*20%+H54*15%+I54*10%+J54*10%+K54*10%+L54*5%+M54*5%,2))", "=IF(N54=\"\",\"\",IF(N54>=90,\"A\",IF(N54>=80,\"B\",IF(N54>=70,\"C\",IF(N54>=60,\"D\",\"E\")))))", "=IF(N54=\"\",\"\",RANK(N54,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F55:M55)=0,\"\",ROUND(F55*25%+G55*20%+H55*15%+I55*10%+J55*10%+K55*10%+L55*5%+M55*5%,2))", "=IF(N55=\"\",\"\",IF(N55>=90,\"A\",IF(N55>=80,\"B\",IF(N55>=70,\"C\",IF(N55>=60,\"D\",\"E\")))))", "=IF(N55=\"\",\"\",RANK(N55,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F56:M56)=0,\"\",ROUND(F56*25%+G56*20%+H56*15%+I56*10%+J56*10%+K56*10%+L56*5%+M56*5%,2))", "=IF(N56=\"\",\"\",IF(N56>=90,\"A\",IF(N56>=80,\"B\",IF(N56>=70,\"C\",IF(N56>=60,\"D\",\"E\")))))", "=IF(N56=\"\",\"\",RANK(N56,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F57:M57)=0,\"\",ROUND(F57*25%+G57*20%+H57*15%+I57*10%+J57*10%+K57*10%+L57*5%+M57*5%,2))", "=IF(N57=\"\",\"\",IF(N57>=90,\"A\",IF(N57>=80,\"B\",IF(N57>=70,\"C\",IF(N57>=60,\"D\",\"E\")))))", "=IF(N57=\"\",\"\",RANK(N57,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F58:M58)=0,\"\",ROUND(F58*25%+G58*20%+H58*15%+I58*10%+J58*10%+K58*10%+L58*5%+M58*5%,2))", "=IF(N58=\"\",\"\",IF(N58>=90,\"A\",IF(N58>=80,\"B\",IF(N58>=70,\"C\",IF(N58>=60,\"D\",\"E\")))))", "=IF(N58=\"\",\"\",RANK(N58,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F59:M59)=0,\"\",ROUND(F59*25%+G59*20%+H59*15%+I59*10%+J59*10%+K59*10%+L59*5%+M59*5%,2))", "=IF(N59=\"\",\"\",IF(N59>=90,\"A\",IF(N59>=80,\"B\",IF(N59>=70,\"C\",IF(N59>=60,\"D\",\"E\")))))", "=IF(N59=\"\",\"\",RANK(N59,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F60:M60)=0,\"\",ROUND(F60*25%+G60*20%+H60*15%+I60*10%+J60*10%+K60*10%+L60*5%+M60*5%,2))", "=IF(N60=\"\",\"\",IF(N60>=90,\"A\",IF(N60>=80,\"B\",IF(N60>=70,\"C\",IF(N60>=60,\"D\",\"E\")))))", "=IF(N60=\"\",\"\",RANK(N60,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F61:M61)=0,\"\",ROUND(F61*25%+G61*20%+H61*15%+I61*10%+J61*10%+K61*10%+L61*5%+M61*5%,2))", "=IF(N61=\"\",\"\",IF(N61>=90,\"A\",IF(N61>=80,\"B\",IF(N61>=70,\"C\",IF(N61>=60,\"D\",\"E\")))))", "=IF(N61=\"\",\"\",RANK(N61,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F62:M62)=0,\"\",ROUND(F62*25%+G62*20%+H62*15%+I62*10%+J62*10%+K62*10%+L62*5%+M62*5%,2))", "=IF(N62=\"\",\"\",IF(N62>=90,\"A\",IF(N62>=80,\"B\",IF(N62>=70,\"C\",IF(N62>=60,\"D\",\"E\")))))", "=IF(N62=\"\",\"\",RANK(N62,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F63:M63)=0,\"\",ROUND(F63*25%+G63*20%+H63*15%+I63*10%+J63*10%+K63*10%+L63*5%+M63*5%,2))", "=IF(N63=\"\",\"\",IF(N63>=90,\"A\",IF(N63>=80,\"B\",IF(N63>=70,\"C\",IF(N63>=60,\"D\",\"E\")))))", "=IF(N63=\"\",\"\",RANK(N63,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F64:M64)=0,\"\",ROUND(F64*25%+G64*20%+H64*15%+I64*10%+J64*10%+K64*10%+L64*5%+M64*5%,2))", "=IF(N64=\"\",\"\",IF(N64>=90,\"A\",IF(N64>=80,\"B\",IF(N64>=70,\"C\",IF(N64>=60,\"D\",\"E\")))))", "=IF(N64=\"\",\"\",RANK(N64,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F65:M65)=0,\"\",ROUND(F65*25%+G65*20%+H65*15%+I65*10%+J65*10%+K65*10%+L65*5%+M65*5%,2))", "=IF(N65=\"\",\"\",IF(N65>=90,\"A\",IF(N65>=80,\"B\",IF(N65>=70,\"C\",IF(N65>=60,\"D\",\"E\")))))", "=IF(N65=\"\",\"\",RANK(N65,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F66:M66)=0,\"\",ROUND(F66*25%+G66*20%+H66*15%+I66*10%+J66*10%+K66*10%+L66*5%+M66*5%,2))", "=IF(N66=\"\",\"\",IF(N66>=90,\"A\",IF(N66>=80,\"B\",IF(N66>=70,\"C\",IF(N66>=60,\"D\",\"E\")))))", "=IF(N66=\"\",\"\",RANK(N66,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F67:M67)=0,\"\",ROUND(F67*25%+G67*20%+H67*15%+I67*10%+J67*10%+K67*10%+L67*5%+M67*5%,2))", "=IF(N67=\"\",\"\",IF(N67>=90,\"A\",IF(N67>=80,\"B\",IF(N67>=70,\"C\",IF(N67>=60,\"D\",\"E\")))))", "=IF(N67=\"\",\"\",RANK(N67,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F68:M68)=0,\"\",ROUND(F68*25%+G68*20%+H68*15%+I68*10%+J68*10%+K68*10%+L68*5%+M68*5%,2))", "=IF(N68=\"\",\"\",IF(N68>=90,\"A\",IF(N68>=80,\"B\",IF(N68>=70,\"C\",IF(N68>=60,\"D\",\"E\")))))", "=IF(N68=\"\",\"\",RANK(N68,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F69:M69)=0,\"\",ROUND(F69*25%+G69*20%+H69*15%+I69*10%+J69*10%+K69*10%+L69*5%+M69*5%,2))", "=IF(N69=\"\",\"\",IF(N69>=90,\"A\",IF(N69>=80,\"B\",IF(N69>=70,\"C\",IF(N69>=60,\"D\",\"E\")))))", "=IF(N69=\"\",\"\",RANK(N69,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F70:M70)=0,\"\",ROUND(F70*25%+G70*20%+H70*15%+I70*10%+J70*10%+K70*10%+L70*5%+M70*5%,2))", "=IF(N70=\"\",\"\",IF(N70>=90,\"A\",IF(N70>=80,\"B\",IF(N70>=70,\"C\",IF(N70>=60,\"D\",\"E\")))))", "=IF(N70=\"\",\"\",RANK(N70,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F71:M71)=0,\"\",ROUND(F71*25%+G71*20%+H71*15%+I71*10%+J71*10%+K71*10%+L71*5%+M71*5%,2))", "=IF(N71=\"\",\"\",IF(N71>=90,\"A\",IF(N71>=80,\"B\",IF(N71>=70,\"C\",IF(N71>=60,\"D\",\"E\")))))", "=IF(N71=\"\",\"\",RANK(N71,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F72:M72)=0,\"\",ROUND(F72*25%+G72*20%+H72*15%+I72*10%+J72*10%+K72*10%+L72*5%+M72*5%,2))", "=IF(N72=\"\",\"\",IF(N72>=90,\"A\",IF(N72>=80,\"B\",IF(N72>=70,\"C\",IF(N72>=60,\"D\",\"E\")))))", "=IF(N72=\"\",\"\",RANK(N72,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F73:M73)=0,\"\",ROUND(F73*25%+G73*20%+H73*15%+I73*10%+J73*10%+K73*10%+L73*5%+M73*5%,2))", "=IF(N73=\"\",\"\",IF(N73>=90,\"A\",IF(N73>=80,\"B\",IF(N73>=70,\"C\",IF(N73>=60,\"D\",\"E\")))))", "=IF(N73=\"\",\"\",RANK(N73,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F74:M74)=0,\"\",ROUND(F74*25%+G74*20%+H74*15%+I74*10%+J74*10%+K74*10%+L74*5%+M74*5%,2))", "=IF(N74=\"\",\"\",IF(N74>=90,\"A\",IF(N74>=80,\"B\",IF(N74>=70,\"C\",IF(N74>=60,\"D\",\"E\")))))", "=IF(N74=\"\",\"\",RANK(N74,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F75:M75)=0,\"\",ROUND(F75*25%+G75*20%+H75*15%+I75*10%+J75*10%+K75*10%+L75*5%+M75*5%,2))", "=IF(N75=\"\",\"\",IF(N75>=90,\"A\",IF(N75>=80,\"B\",IF(N75>=70,\"C\",IF(N75>=60,\"D\",\"E\")))))", "=IF(N75=\"\",\"\",RANK(N75,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F76:M76)=0,\"\",ROUND(F76*25%+G76*20%+H76*15%+I76*10%+J76*10%+K76*10%+L76*5%+M76*5%,2))", "=IF(N76=\"\",\"\",IF(N76>=90,\"A\",IF(N76>=80,\"B\",IF(N76>=70,\"C\",IF(N76>=60,\"D\",\"E\")))))", "=IF(N76=\"\",\"\",RANK(N76,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F77:M77)=0,\"\",ROUND(F77*25%+G77*20%+H77*15%+I77*10%+J77*10%+K77*10%+L77*5%+M77*5%,2))", "=IF(N77=\"\",\"\",IF(N77>=90,\"A\",IF(N77>=80,\"B\",IF(N77>=70,\"C\",IF(N77>=60,\"D\",\"E\")))))", "=IF(N77=\"\",\"\",RANK(N77,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F78:M78)=0,\"\",ROUND(F78*25%+G78*20%+H78*15%+I78*10%+J78*10%+K78*10%+L78*5%+M78*5%,2))", "=IF(N78=\"\",\"\",IF(N78>=90,\"A\",IF(N78>=80,\"B\",IF(N78>=70,\"C\",IF(N78>=60,\"D\",\"E\")))))", "=IF(N78=\"\",\"\",RANK(N78,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F79:M79)=0,\"\",ROUND(F79*25%+G79*20%+H79*15%+I79*10%+J79*10%+K79*10%+L79*5%+M79*5%,2))", "=IF(N79=\"\",\"\",IF(N79>=90,\"A\",IF(N79>=80,\"B\",IF(N79>=70,\"C\",IF(N79>=60,\"D\",\"E\")))))", "=IF(N79=\"\",\"\",RANK(N79,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F80:M80)=0,\"\",ROUND(F80*25%+G80*20%+H80*15%+I80*10%+J80*10%+K80*10%+L80*5%+M80*5%,2))", "=IF(N80=\"\",\"\",IF(N80>=90,\"A\",IF(N80>=80,\"B\",IF(N80>=70,\"C\",IF(N80>=60,\"D\",\"E\")))))", "=IF(N80=\"\",\"\",RANK(N80,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F81:M81)=0,\"\",ROUND(F81*25%+G81*20%+H81*15%+I81*10%+J81*10%+K81*10%+L81*5%+M81*5%,2))", "=IF(N81=\"\",\"\",IF(N81>=90,\"A\",IF(N81>=80,\"B\",IF(N81>=70,\"C\",IF(N81>=60,\"D\",\"E\")))))", "=IF(N81=\"\",\"\",RANK(N81,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F82:M82)=0,\"\",ROUND(F82*25%+G82*20%+H82*15%+I82*10%+J82*10%+K82*10%+L82*5%+M82*5%,2))", "=IF(N82=\"\",\"\",IF(N82>=90,\"A\",IF(N82>=80,\"B\",IF(N82>=70,\"C\",IF(N82>=60,\"D\",\"E\")))))", "=IF(N82=\"\",\"\",RANK(N82,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F83:M83)=0,\"\",ROUND(F83*25%+G83*20%+H83*15%+I83*10%+J83*10%+K83*10%+L83*5%+M83*5%,2))", "=IF(N83=\"\",\"\",IF(N83>=90,\"A\",IF(N83>=80,\"B\",IF(N83>=70,\"C\",IF(N83>=60,\"D\",\"E\")))))", "=IF(N83=\"\",\"\",RANK(N83,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F84:M84)=0,\"\",ROUND(F84*25%+G84*20%+H84*15%+I84*10%+J84*10%+K84*10%+L84*5%+M84*5%,2))", "=IF(N84=\"\",\"\",IF(N84>=90,\"A\",IF(N84>=80,\"B\",IF(N84>=70,\"C\",IF(N84>=60,\"D\",\"E\")))))", "=IF(N84=\"\",\"\",RANK(N84,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F85:M85)=0,\"\",ROUND(F85*25%+G85*20%+H85*15%+I85*10%+J85*10%+K85*10%+L85*5%+M85*5%,2))", "=IF(N85=\"\",\"\",IF(N85>=90,\"A\",IF(N85>=80,\"B\",IF(N85>=70,\"C\",IF(N85>=60,\"D\",\"E\")))))", "=IF(N85=\"\",\"\",RANK(N85,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F86:M86)=0,\"\",ROUND(F86*25%+G86*20%+H86*15%+I86*10%+J86*10%+K86*10%+L86*5%+M86*5%,2))", "=IF(N86=\"\",\"\",IF(N86>=90,\"A\",IF(N86>=80,\"B\",IF(N86>=70,\"C\",IF(N86>=60,\"D\",\"E\")))))", "=IF(N86=\"\",\"\",RANK(N86,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F87:M87)=0,\"\",ROUND(F87*25%+G87*20%+H87*15%+I87*10%+J87*10%+K87*10%+L87*5%+M87*5%,2))", "=IF(N87=\"\",\"\",IF(N87>=90,\"A\",IF(N87>=80,\"B\",IF(N87>=70,\"C\",IF(N87>=60,\"D\",\"E\")))))", "=IF(N87=\"\",\"\",RANK(N87,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F88:M88)=0,\"\",ROUND(F88*25%+G88*20%+H88*15%+I88*10%+J88*10%+K88*10%+L88*5%+M88*5%,2))", "=IF(N88=\"\",\"\",IF(N88>=90,\"A\",IF(N88>=80,\"B\",IF(N88>=70,\"C\",IF(N88>=60,\"D\",\"E\")))))", "=IF(N88=\"\",\"\",RANK(N88,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F89:M89)=0,\"\",ROUND(F89*25%+G89*20%+H89*15%+I89*10%+J89*10%+K89*10%+L89*5%+M89*5%,2))", "=IF(N89=\"\",\"\",IF(N89>=90,\"A\",IF(N89>=80,\"B\",IF(N89>=70,\"C\",IF(N89>=60,\"D\",\"E\")))))", "=IF(N89=\"\",\"\",RANK(N89,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F90:M90)=0,\"\",ROUND(F90*25%+G90*20%+H90*15%+I90*10%+J90*10%+K90*10%+L90*5%+M90*5%,2))", "=IF(N90=\"\",\"\",IF(N90>=90,\"A\",IF(N90>=80,\"B\",IF(N90>=70,\"C\",IF(N90>=60,\"D\",\"E\")))))", "=IF(N90=\"\",\"\",RANK(N90,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F91:M91)=0,\"\",ROUND(F91*25%+G91*20%+H91*15%+I91*10%+J91*10%+K91*10%+L91*5%+M91*5%,2))", "=IF(N91=\"\",\"\",IF(N91>=90,\"A\",IF(N91>=80,\"B\",IF(N91>=70,\"C\",IF(N91>=60,\"D\",\"E\")))))", "=IF(N91=\"\",\"\",RANK(N91,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F92:M92)=0,\"\",ROUND(F92*25%+G92*20%+H92*15%+I92*10%+J92*10%+K92*10%+L92*5%+M92*5%,2))", "=IF(N92=\"\",\"\",IF(N92>=90,\"A\",IF(N92>=80,\"B\",IF(N92>=70,\"C\",IF(N92>=60,\"D\",\"E\")))))", "=IF(N92=\"\",\"\",RANK(N92,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F93:M93)=0,\"\",ROUND(F93*25%+G93*20%+H93*15%+I93*10%+J93*10%+K93*10%+L93*5%+M93*5%,2))", "=IF(N93=\"\",\"\",IF(N93>=90,\"A\",IF(N93>=80,\"B\",IF(N93>=70,\"C\",IF(N93>=60,\"D\",\"E\")))))", "=IF(N93=\"\",\"\",RANK(N93,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F94:M94)=0,\"\",ROUND(F94*25%+G94*20%+H94*15%+I94*10%+J94*10%+K94*10%+L94*5%+M94*5%,2))", "=IF(N94=\"\",\"\",IF(N94>=90,\"A\",IF(N94>=80,\"B\",IF(N94>=70,\"C\",IF(N94>=60,\"D\",\"E\")))))", "=IF(N94=\"\",\"\",RANK(N94,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F95:M95)=0,\"\",ROUND(F95*25%+G95*20%+H95*15%+I95*10%+J95*10%+K95*10%+L95*5%+M95*5%,2))", "=IF(N95=\"\",\"\",IF(N95>=90,\"A\",IF(N95>=80,\"B\",IF(N95>=70,\"C\",IF(N95>=60,\"D\",\"E\")))))", "=IF(N95=\"\",\"\",RANK(N95,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F96:M96)=0,\"\",ROUND(F96*25%+G96*20%+H96*15%+I96*10%+J96*10%+K96*10%+L96*5%+M96*5%,2))", "=IF(N96=\"\",\"\",IF(N96>=90,\"A\",IF(N96>=80,\"B\",IF(N96>=70,\"C\",IF(N96>=60,\"D\",\"E\")))))", "=IF(N96=\"\",\"\",RANK(N96,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F97:M97)=0,\"\",ROUND(F97*25%+G97*20%+H97*15%+I97*10%+J97*10%+K97*10%+L97*5%+M97*5%,2))", "=IF(N97=\"\",\"\",IF(N97>=90,\"A\",IF(N97>=80,\"B\",IF(N97>=70,\"C\",IF(N97>=60,\"D\",\"E\")))))", "=IF(N97=\"\",\"\",RANK(N97,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F98:M98)=0,\"\",ROUND(F98*25%+G98*20%+H98*15%+I98*10%+J98*10%+K98*10%+L98*5%+M98*5%,2))", "=IF(N98=\"\",\"\",IF(N98>=90,\"A\",IF(N98>=80,\"B\",IF(N98>=70,\"C\",IF(N98>=60,\"D\",\"E\")))))", "=IF(N98=\"\",\"\",RANK(N98,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F99:M99)=0,\"\",ROUND(F99*25%+G99*20%+H99*15%+I99*10%+J99*10%+K99*10%+L99*5%+M99*5%,2))", "=IF(N99=\"\",\"\",IF(N99>=90,\"A\",IF(N99>=80,\"B\",IF(N99>=70,\"C\",IF(N99>=60,\"D\",\"E\")))))", "=IF(N99=\"\",\"\",RANK(N99,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F100:M100)=0,\"\",ROUND(F100*25%+G100*20%+H100*15%+I100*10%+J100*10%+K100*10%+L100*5%+M100*5%,2))", "=IF(N100=\"\",\"\",IF(N100>=90,\"A\",IF(N100>=80,\"B\",IF(N100>=70,\"C\",IF(N100>=60,\"D\",\"E\")))))", "=IF(N100=\"\",\"\",RANK(N100,$N$2:$N$101,0))"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "=IF(COUNTA(F101:M101)=0,\"\",ROUND(F101*25%+G101*20%+H101*15%+I101*10%+J101*10%+K101*10%+L101*5%+M101*5%,2))", "=IF(N101=\"\",\"\",IF(N101>=90,\"A\",IF(N101>=80,\"B\",IF(N101>=70,\"C\",IF(N101>=60,\"D\",\"E\")))))", "=IF(N101=\"\",\"\",RANK(N101,$N$2:$N$101,0))"], ["INPUT: Enter KPI achievement scores (0–100) in columns F–M. Final Score, Rating and Rank calculate automatically."]], "Sheet5": [["KPI", "Weight", "Measurement / Evidence"], ["Target Achievement", 0.25, "Actual production ÷ target production × 100"], ["Quality", 0.2, "Reject, defect, rework, QC compliance"], ["Productivity / OEE", 0.15, "Actual productivity or OEE achievement"], ["Attendance", 0.1, "Attendance, lateness and absence record"], ["Safety", 0.1, "PPE, safety compliance and incidents"], ["Waste & Downtime", 0.1, "Actual waste and downtime vs target"], ["Teamwork", 0.05, "Supervisor assessment supported by evidence"], ["Problem Solving", 0.05, "Problem response and improvement actions"], ["Total", 1.0, "Weighted score"], ["A", "90–100", "Excellent"], ["B", "80–89.99", "Good"], ["C", "70–79.99", "Needs improvement"], ["D", "60–69.99", "Poor"], ["E", "<60", "Critical"]]};
+
+    let state = loadState();
+    let activeSheetIndex = 0;
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function createDefaultState() {
+      const sheets = {};
+      const revisions = {};
+      for (const [name, rows] of Object.entries(ORIGINAL_DATA)) {
+        const normalized = rows.length ? clone(rows) : [["Kolom 1", "Kolom 2"]];
+        const maxCols = Math.max(...normalized.map(r => r.length), 1);
+        sheets[name] = normalized.map(r => {
+          const copy = [...r];
+          while (copy.length < maxCols) copy.push("");
+          return copy;
+        });
+        revisions[name] = [];
+      }
+      if (!Object.keys(sheets).length) {
+        sheets["Sheet1"] = [["Kolom 1", "Kolom 2"]];
+        revisions["Sheet1"] = [];
+      }
+      return { sheets, revisions, updatedAt: new Date().toISOString() };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.sheets && Object.keys(parsed.sheets).length) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Gagal memuat localStorage:", e);
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      state.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateStatus();
+    }
+
+    function getSheetNames() {
+      return Object.keys(state.sheets);
+    }
+
+    function getActiveSheetName() {
+      const names = getSheetNames();
+      if (activeSheetIndex >= names.length) activeSheetIndex = 0;
+      return names[activeSheetIndex];
+    }
+
+    function recordRevision(sheetName, rowIdx, colIdx, oldVal, newVal, note = "Edit/Revisi") {
+      if (oldVal === newVal) return;
+      if (!state.revisions[sheetName]) state.revisions[sheetName] = [];
+      state.revisions[sheetName].unshift({
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleString("id-ID"),
+        row: rowIdx + 1,
+        col: colIdx + 1,
+        oldVal,
+        newVal,
+        note
+      });
+      state.revisions[sheetName] = state.revisions[sheetName].slice(0, 100);
+    }
+
+    function isCellRevised(sheetName, rowIdx, colIdx) {
+      const logs = state.revisions[sheetName] || [];
+      return logs.some(l => l.row === rowIdx + 1 && l.col === colIdx + 1);
+    }
+
+    function renderSheetsBar() {
+      const bar = document.getElementById("sheetBar");
+      bar.innerHTML = "";
+      getSheetNames().forEach((name, idx) => {
+        const tab = document.createElement("button");
+        tab.className = "sheet-tab" + (idx === activeSheetIndex ? " active" : "");
+        tab.textContent = name;
+        tab.onclick = () => {
+          activeSheetIndex = idx;
+          renderAll();
+        };
+        bar.appendChild(tab);
+      });
+    }
+
+    function renderTable() {
+      const sheetName = getActiveSheetName();
+      const rows = state.sheets[sheetName] || [[]];
+      const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const table = document.getElementById("dataTable");
+      table.innerHTML = "";
+
+      const headerRow = rows[0] || [];
+      const thead = document.createElement("thead");
+      const trh = document.createElement("tr");
+
+      const thNum = document.createElement("th");
+      thNum.className = "row-num";
+      thNum.textContent = "#";
+      trh.appendChild(thNum);
+
+      headerRow.forEach((colName, cIdx) => {
+        const th = document.createElement("th");
+        th.contentEditable = "true";
+        th.textContent = colName || `Kolom ${cIdx + 1}`;
+        th.onblur = () => {
+          const oldVal = state.sheets[sheetName][0][cIdx];
+          const newVal = th.textContent.trim();
+          if (oldVal !== newVal) {
+            state.sheets[sheetName][0][cIdx] = newVal;
+            recordRevision(sheetName, 0, cIdx, oldVal, newVal, "Rename Header");
+            saveState();
+            renderRevisions();
+          }
+        };
+        trh.appendChild(th);
+      });
+
+      const thAct = document.createElement("th");
+      thAct.textContent = "Aksi";
+      trh.appendChild(thAct);
+      thead.appendChild(trh);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      for (let rIdx = 1; rIdx < rows.length; rIdx++) {
+        const row = rows[rIdx];
+        const rowText = row.join(" ").toLowerCase();
+        if (query && !rowText.includes(query)) continue;
+
+        const tr = document.createElement("tr");
+        const tdNum = document.createElement("td");
+        tdNum.className = "row-num";
+        tdNum.textContent = rIdx;
+        tr.appendChild(tdNum);
+
+        row.forEach((val, cIdx) => {
+          const td = document.createElement("td");
+          td.contentEditable = "true";
+          td.textContent = val ?? "";
+          if (isCellRevised(sheetName, rIdx, cIdx)) {
+            td.classList.add("revised");
+          }
+          td.onblur = () => {
+            const oldVal = state.sheets[sheetName][rIdx][cIdx] ?? "";
+            const newVal = td.textContent;
+            if (String(oldVal) !== String(newVal)) {
+              state.sheets[sheetName][rIdx][cIdx] = newVal;
+              recordRevision(sheetName, rIdx, cIdx, String(oldVal), String(newVal), "Revisi Sel");
+              saveState();
+              renderTable();
+              renderRevisions();
+            }
+          };
+          tr.appendChild(td);
+        });
+
+        const tdAct = document.createElement("td");
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger";
+        delBtn.textContent = "Hapus";
+        delBtn.onclick = () => {
+          const removed = state.sheets[sheetName].splice(rIdx, 1);
+          recordRevision(sheetName, rIdx, 0, JSON.stringify(removed[0]), "(dihapus)", "Hapus Baris");
+          saveState();
+          renderTable();
+          renderRevisions();
+        };
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+    }
+
+    function renderRevisions() {
+      const sheetName = getActiveSheetName();
+      const list = document.getElementById("revisionList");
+      const logs = state.revisions[sheetName] || [];
+      list.innerHTML = "";
+      if (!logs.length) {
+        list.innerHTML = `<li style="color:var(--muted);font-size:0.82rem;">Belum ada revisi pada sheet "${sheetName}".</li>`;
+        return;
+      }
+      logs.forEach(item => {
+        const li = document.createElement("li");
+        li.className = "log-item";
+        li.innerHTML = `
+          <div class="log-meta">${item.time} • Baris ${item.row}, Kol ${item.col} • ${item.note}</div>
+          <div><strong>Dari:</strong> ${escapeHtml(item.oldVal)}</div>
+          <div><strong>Jadi:</strong> ${escapeHtml(item.newVal)}</div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function updateStatus() {
+      const sheetName = getActiveSheetName();
+      const rows = state.sheets[sheetName] || [];
+      const dataRows = Math.max(rows.length - 1, 0);
+      const cols = rows[0]?.length || 0;
+      document.getElementById("statusBar").textContent =
+        `Sheet aktif: "${sheetName}" | ${dataRows} baris data | ${cols} kolom | Tersimpan otomatis di browser (localStorage).`;
+    }
+
+    function renderAll() {
+      renderSheetsBar();
+      renderTable();
+      renderRevisions();
+      updateStatus();
+    }
+
+    function addRow() {
+      const sheetName = getActiveSheetName();
+      const cols = state.sheets[sheetName][0]?.length || 1;
+      const newRow = Array(cols).fill("");
+      state.sheets[sheetName].push(newRow);
+      recordRevision(sheetName, state.sheets[sheetName].length - 1, 0, "(kosong)", "(baris baru)", "Tambah Baris");
+      saveState();
+      renderTable();
+      renderRevisions();
+    }
+
+    function addColumn() {
+      const sheetName = getActiveSheetName();
+      const rows = state.sheets[sheetName];
+      const nextIdx = (rows[0]?.length || 0) + 1;
+      rows[0].push(`Kolom ${nextIdx}`);
+      for (let i = 1; i < rows.length; i++) rows[i].push("");
+      saveState();
+      renderTable();
+    }
+
+    function openInputModal() {
+      const sheetName = getActiveSheetName();
+      const headers = state.sheets[sheetName][0] || ["Kolom 1"];
+      const form = document.getElementById("inputForm");
+      form.innerHTML = "";
+      headers.forEach((h, idx) => {
+        const label = document.createElement("label");
+        label.textContent = h || `Kolom ${idx + 1}`;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.name = `col_${idx}`;
+        input.placeholder = `Masukkan ${h || "nilai"}...`;
+        label.appendChild(input);
+        form.appendChild(label);
+      });
+      document.getElementById("inputModal").classList.add("open");
+    }
+
+    function closeInputModal() {
+      document.getElementById("inputModal").classList.remove("open");
+    }
+
+    document.getElementById("inputForm").onsubmit = (e) => {
+      e.preventDefault();
+      const sheetName = getActiveSheetName();
+      const headers = state.sheets[sheetName][0] || [];
+      const fd = new FormData(e.target);
+      const newRow = headers.map((_, idx) => fd.get(`col_${idx}`) || "");
+      state.sheets[sheetName].push(newRow);
+      recordRevision(sheetName, state.sheets[sheetName].length - 1, 0, "(input baru)", newRow.join(" | "), "Input Data");
+      saveState();
+      closeInputModal();
+      renderTable();
+      renderRevisions();
+    };
+
+    function addNewSheet() {
+      const name = prompt("Nama sheet baru:");
+      if (!name) return;
+      const clean = name.trim();
+      if (!clean || state.sheets[clean]) return alert("Nama sheet tidak valid atau sudah ada.");
+      state.sheets[clean] = [["Kolom 1", "Kolom 2", "Kolom 3"], ["", "", ""]];
+      state.revisions[clean] = [];
+      activeSheetIndex = getSheetNames().length - 1;
+      saveState();
+      renderAll();
+    }
+
+    function renameCurrentSheet() {
+      const oldName = getActiveSheetName();
+      const nextName = prompt("Ubah nama sheet:", oldName);
+      if (!nextName) return;
+      const clean = nextName.trim();
+      if (!clean || clean === oldName) return;
+      if (state.sheets[clean]) return alert("Nama sheet sudah digunakan.");
+      const rebuiltSheets = {};
+      const rebuiltRev = {};
+      for (const k of getSheetNames()) {
+        if (k === oldName) {
+          rebuiltSheets[clean] = state.sheets[oldName];
+          rebuiltRev[clean] = state.revisions[oldName] || [];
+        } else {
+          rebuiltSheets[k] = state.sheets[k];
+          rebuiltRev[k] = state.revisions[k] || [];
+        }
+      }
+      state.sheets = rebuiltSheets;
+      state.revisions = rebuiltRev;
+      saveState();
+      renderAll();
+    }
+
+    function deleteCurrentSheet() {
+      const names = getSheetNames();
+      if (names.length <= 1) return alert("Minimal harus ada 1 sheet.");
+      const name = getActiveSheetName();
+      if (!confirm(`Hapus sheet "${name}"?`)) return;
+      delete state.sheets[name];
+      delete state.revisions[name];
+      activeSheetIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    function resetToOriginal() {
+      if (!confirm("Kembalikan semua sheet dan revisi ke data awal file Excel?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = createDefaultState();
+      activeSheetIndex = 0;
+      saveState();
+      renderAll();
+    }
+
+    document.getElementById("importXlsx").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const newSheets = {};
+      const newRev = {};
+      wb.SheetNames.forEach(name => {
+        const ws = wb.Sheets[name];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        newSheets[name] = rows.length ? rows : [["Kolom 1"]];
+        newRev[name] = [];
+      });
+      state.sheets = newSheets;
+      state.revisions = newRev;
+      activeSheetIndex = 0;
+      saveState();
+      renderAll();
+      e.target.value = "";
+    });
+
+    function exportXlsx() {
+      const wb = XLSX.utils.book_new();
+      for (const [name, rows] of Object.entries(state.sheets)) {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+      }
+      XLSX.writeFile(wb, "Produksi Data 2026 (Revisi).xlsx");
+    }
+
+    function exportCurrentSheetPdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      const sheetName = getActiveSheetName();
+      appendSheetToPdf(doc, sheetName, state.sheets[sheetName], true);
+      doc.save(`${sheetName} - Produksi Data 2026.pdf`);
+    }
+
+    function exportAllSheetsPdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      const names = getSheetNames();
+      names.forEach((name, idx) => {
+        appendSheetToPdf(doc, name, state.sheets[name], idx === 0);
+      });
+      doc.save("Produksi Data 2026 - Semua Sheet.pdf");
+    }
+
+    function appendSheetToPdf(doc, sheetName, rows, isFirstPage) {
+      if (!isFirstPage) doc.addPage();
+      doc.setFontSize(14);
+      doc.text(`Produksi Data 2026 — Sheet: ${sheetName}`, 40, 40);
+      doc.setFontSize(9);
+      doc.text(`Diekspor: ${new Date().toLocaleString("id-ID")}`, 40, 56);
+
+      const head = [rows[0] || []];
+      const body = rows.slice(1);
+      doc.autoTable({
+        head,
+        body,
+        startY: 70,
+        styles: { fontSize: 8, cellPadding: 4 },
+        headStyles: { fillColor: [30, 64, 175] }
+      });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
